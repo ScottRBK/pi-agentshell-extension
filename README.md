@@ -101,7 +101,7 @@ The tool accepts the following parameters:
 | `roster_file` | No | Pi-only child roster; omitted means ordinary default behavior. |
 | `resume_session_id` | No | Returned native session ID; omit or use `null` for a new session. |
 | `auto_approve` | No | Automatic tool approval; defaults to `false`. |
-| `allowed_tools` | No | Tool allow-list; support varies by agent. |
+| `allowed_tools` | No | Tool allow-list; support and meaning vary by agent (see Antigravity). |
 | `disallowed_tools` | No | Tool deny-list; support varies by agent. |
 | `interactive` | No | Native UI in a neighbouring tmux pane; default `false`. |
 | `stay_open` | No | Keep an interactive pane after its result; default `false`. |
@@ -156,7 +156,7 @@ against background title notifications and normal answers.
 Interactive mode keeps native permission prompts enabled. `auto_approve: true` and
 `disallowed_tools` are rejected; `allowed_tools` is supported only where the interactive agent
 adapter can enforce it. The AgentShell interactive API is experimental. This extension pins
-AgentShell 0.5.0; explicit session resources need that version in both launch modes.
+AgentShell 0.6.0; explicit session resources need at least 0.5.0 in both launch modes.
 
 Set defaults in `~/.pi/agent/extensions/agentshell.json` (or the same path under your custom Pi
 agent directory). These are the built-in values:
@@ -193,6 +193,24 @@ pass a returned string unchanged as `subagent`'s `model` value. The list is acco
 workspace-aware, but it does not prove that a model has credentials, quota, or provider health.
 An empty array is a valid result. If an existing runtime predates model discovery, the normal
 `subagent` tools remain available and Pi explains how to update the runtime.
+
+### Antigravity
+
+`agent_type: "antigravity"` runs Google's Antigravity CLI (`agy`). Sign in once by running `agy`
+in a terminal; delegated runs reuse that sign-in.
+
+- `subagent_list_models` returns model names without an effort suffix, such as `gemini-4-neon`.
+  Pass the effort separately. A model without effort levels, such as an Orchestrator model,
+  ignores the effort with a warning, so it also works in a roster entry.
+- Without `auto_approve: true`, `agy` denies every tool that needs approval (shell commands),
+  even when your own `agy` settings say `always-proceed`. The denial can end the turn with no
+  answer; the result is then an error that names the denied action. To approve selected tools
+  only, pass `agy` permission rules in `allowed_tools`, for example
+  `["command(git status)", "command(npm test)"]`. These rules pre-approve actions; they do not
+  stop the agent using tools that need no approval, such as workspace reads and writes.
+- `disallowed_tools` accepts `bash`, `edit`, `read` and `web_fetch`, or raw `agy` rules such as
+  `mcp(github/*)`. `web_search` cannot be blocked; the completion message carries a warning.
+- Interactive tmux panes are not available for Antigravity yet.
 
 ### Asynchronous Jobs
 
@@ -358,10 +376,11 @@ Referenced paths and entries are validated even when the roster is disabled. Wit
 `/agentshell-roster` toggles only this process's in-memory roster and writes neither file.
 Reload restores the file's `enabled` value. Without an override, existing default behavior remains.
 
-For normalized selected Codex/Claude children, selected skills become JSON-quoted absolute file
-references in a read-before-work block appended to the caller's unchanged full briefing. Only
-the outbound native request clears `resources.skills`; all other options and the saved selection
-remain intact. Pi/OpenCode native skills, other harnesses and inline/ad-hoc calls are unchanged.
+For normalized selected Codex/Claude/Antigravity children, selected skills become JSON-quoted
+absolute file references in a read-before-work block appended to the caller's unchanged full
+briefing. Only the outbound native request clears `resources.skills`; all other options and the
+saved selection remain intact. Pi/OpenCode native skills, other harnesses and inline/ad-hoc
+calls are unchanged.
 The caller still supplies the full briefing. Reference delivery does not prove model compliance.
 Directories use portable `SKILL.md` discovery, keeping lexical paths and rejecting invalid/empty
 selections and ancestor cycles. Directory membership is expanded again on every call, including

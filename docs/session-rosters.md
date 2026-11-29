@@ -80,11 +80,12 @@ paths are validated, but their referenced documents are not read until those chi
 Self references and cyclic references are valid. This bounds traversal depth, not file size
 or roster length. Runtime delegation depth still limits launches independently of parsing.
 
-### Selected skills for normalized Codex and Claude children
+### Selected skills for normalized Codex, Claude and Antigravity children
 
-For a normalized selected child with `agent_type: "codex"` or `"claude_code"`, the extension
-delivers selected skills as prompt references. It preserves the caller's full briefing verbatim
-and appends a read-before-work block with JSON-quoted absolute skill file paths. For example:
+For a normalized selected child with `agent_type: "codex"`, `"claude_code"` or `"antigravity"`, the
+extension delivers selected skills as prompt references. It preserves the caller's full briefing
+verbatim and appends a read-before-work block with JSON-quoted absolute skill file paths. For
+example:
 
 ```text
 Selected skill files: read and follow these before doing the assigned task.
@@ -99,7 +100,8 @@ Delivery of a reference does not prove that a model reads or follows it. No skil
 
 This mapping applies only when a named child comes from `agent_file`. Pi, OpenCode and other
 harnesses keep their native behavior. Native inline rosters and ad-hoc resource calls also keep
-their existing behavior, including native unsupported-skills errors for Codex and Claude.
+their existing behavior, including native unsupported-skills errors for Codex, Claude and
+Antigravity.
 
 For these prompt references, discovery follows this portable rule:
 
@@ -225,11 +227,12 @@ subagent({
 })
 ```
 
-Use `interactive: true` for the native tmux UI. Resources reach AgentShell's public
-`SessionResources` through both `stream` and `open_interactive`, with the normalized Codex/Claude
-prompt-skill mapping described above. Unsupported resource combinations raise before the native
-agent starts. In background mode, worker validation errors arrive as job failures; they do not
-mean an agent ran with weaker exclusions.
+Use `interactive: true` for the native tmux UI; Antigravity has no interactive mode yet, so its
+children need `interactive: false` when the configured default enables it. Resources reach
+AgentShell's public `SessionResources` through both `stream` and `open_interactive`, with the
+normalized Codex/Claude/Antigravity prompt-skill mapping described above. Unsupported resource
+combinations raise before the native agent starts. In background mode, worker validation errors
+arrive as job failures; they do not mean an agent ran with weaker exclusions.
 
 ## Paths and child environments
 
@@ -270,7 +273,7 @@ adequate depth at the root. Neither setting restricts native Bash or manual CLI 
 
 ## Resource choices and limits
 
-The worker pins AgentShell 0.5.0.
+The worker pins AgentShell 0.6.0.
 Existing installations must update the extension's own worker, not an outer launcher's environment.
 Follow the setup command reported by the extension, then reload Pi. It uses
 `uv sync --project "<extension>/python" --locked --no-build` to install the audited wheel, not build
