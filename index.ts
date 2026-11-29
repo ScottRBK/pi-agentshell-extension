@@ -915,6 +915,8 @@ function createSubagentParameters(agentTypes: string[]) {
         description:
           "Tool names the subagent may use for headless runs, when " +
           "supported. Applies only to this call; omit for no explicit list. " +
+          "For antigravity, pass agy permission rules such as command(git status); " +
+          "they pre-approve those actions but do not restrict the agent to them. " +
           "Interactive runs use native permission controls " +
           "and reject unsupported options.",
       },
@@ -926,6 +928,8 @@ function createSubagentParameters(agentTypes: string[]) {
         description:
           "Tool names the subagent must not use for headless runs, when " +
           "supported. Applies only to this call; omit for no explicit list. " +
+          "For antigravity, use bash, edit, read or web_fetch, or agy rules " +
+          "such as mcp(github/*). " +
           "Interactive runs use native permission controls " +
           "and reject unsupported options.",
       },
@@ -1154,7 +1158,7 @@ function prepareSubagentLaunch(
     rosterSource: role ? rosterSource : undefined });
   validateResumeSelection(saved, selection);
   // Keep the canonical selection above; only this native dispatch copy uses prompt skills.
-  if (role?.agent_file && ["codex", "claude_code"].includes(request.agent_type)
+  if (role?.agent_file && ["antigravity", "codex", "claude_code"].includes(request.agent_type)
     && request.resources) {
     const files = resolvePromptSkillFiles(request.resources.skills);
     return { request: { ...request, resources: { ...request.resources, skills: [] },

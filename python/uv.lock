@@ -4,11 +4,11 @@ requires-python = ">=3.12"
 
 [[package]]
 name = "agent-shell-py"
-version = "0.5.0"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/73/c4/06d2869a72171955281c97d80eb8a200bbc0789236d4dd3b45a4d53fdfe9/agent_shell_py-0.5.0.tar.gz", hash = "sha256:987cdc093587c80c2304efd6735485c79538de190664a54caa25b29fa1bb717e", size = 797988, upload-time = "2026-10-15T23:49:18.645Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/e9/6f31d6d296346209270f5e8013b3e23764825b18444a00ae43f63aed51cd/agent_shell_py-0.6.0.tar.gz", hash = "sha256:879f861567dc314cf9a36611b552cbd2e88bf39e4524ae4e86f84ab35ff78c8e", size = 832721, upload-time = "2026-11-29T16:15:54.668Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/20/9fc8a6b53ea9f23e1fb704920188cfa8f495a7a6b2d5338a59e3f3869777/agent_shell_py-0.5.0-py3-none-any.whl", hash = "sha256:57b0b8b8aa87ab165f1bcf301c2da447e3bae97afd9a69ed074a75ffcff59f43", size = 121692, upload-time = "2026-10-15T23:49:17.408Z" },
+    { url = "https://files.pythonhosted.org/packages/89/57/51c82123cf84ad9a5be5578490c3d169aa704fd709e99720c4507c0ed984/agent_shell_py-0.6.0-py3-none-any.whl", hash = "sha256:1df26761c63383feae901aaa3e1492cae622b19eef883790ec7c255b2eeebd23", size = 129791, upload-time = "2026-11-29T16:15:52.712Z" },
 ]
 
 [[package]]
@@ -20,4 +20,4 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "agent-shell-py", specifier = "==0.5.0" }]
+requires-dist = [{ name = "agent-shell-py", specifier = "==0.6.0" }]

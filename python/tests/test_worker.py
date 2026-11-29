@@ -15,10 +15,11 @@ WORKER = PYTHON_DIR / "worker.py"
 FAKE_BIN = PYTHON_DIR / "tests" / "fixtures" / "bin"
 
 class WorkerProtocolTest(unittest.TestCase):
-    def test_uses_the_session_resources_agent_shell_release(self) -> None:
+    def test_uses_the_pinned_agent_shell_release(self) -> None:
+       # 0.6.0 adds the Antigravity agent type.
        self.assertEqual(
            importlib.metadata.version("agent-shell-py"),
-           "0.5.0",
+           "0.6.0",
        )
 
     def test_headless_forwards_local_session_resources(self) -> None:

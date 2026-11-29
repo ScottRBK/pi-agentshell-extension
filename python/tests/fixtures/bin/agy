@@ -1,0 +1,31 @@
+#!/bin/sh
+
+if [ "$1" = "models" ]; then
+    printf 'gemini-4-neon-high\tGemini 4 Neon (High)\n'
+    exit 0
+fi
+
+if [ -n "$FAKE_AGY_ARGS_FILE" ]; then
+    printf '%s\n' "$@" > "$FAKE_AGY_ARGS_FILE"
+fi
+
+if [ -n "$FAKE_AGY_SOFT_DENY" ]; then
+    # Headless agy denied a tool and ended the turn with no answer, yet reports SUCCESS.
+    printf '%s\n' '{"event":"init","conversation_id":"agy-denied","init":{}}'
+    printf '%s%s%s\n' \
+        '{"event":"result","result":{"conversation_id":"agy-denied","status":"SUCCESS",' \
+        '"response":"","duration_seconds":1.0,"num_turns":1,"usage":{"output_tokens":4},' \
+        '"denied_actions":[{"action":"command","display_name":"Bash"}]}}'
+    exit 0
+fi
+
+# Text arrives in fragments, as real agy stream-json sends it.
+step='{"event":"step_update","step_update":{"conversation_id":"agy-session",'
+step="$step"'"step_index":1,"step_type":"agent_response",'
+printf '%s\n' '{"event":"init","conversation_id":"agy-session","init":{}}'
+printf '%s%s\n' "$step" '"state":"ACTIVE","text_delta":"AGY"}}'
+printf '%s%s\n' "$step" '"state":"DONE","text_delta":"_OK"}}'
+printf '%s%s%s\n' \
+    '{"event":"result","result":{"conversation_id":"agy-session","status":"SUCCESS",' \
+    '"response":"AGY_OK","duration_seconds":1.2,"num_turns":1,' \
+    '"usage":{"output_tokens":9}}}'

@@ -133,9 +133,11 @@ function configureAgentFiles() {
 
 function configurePromptSkills(agentType = "codex") {
   const files = configureAgentFiles();
-  const name = agentType === "codex" ? "codex" : "claude";
-  const fake = join(root, `bin/${name}`);
-  copyFileSync(fileURLToPath(new URL(`roster-${name}.py`, import.meta.url)), fake);
+  const [binary, fixture] = ({ codex: ["codex", "roster-codex.py"],
+    claude_code: ["claude", "roster-claude.py"],
+    antigravity: ["agy", "roster-antigravity.py"] } as Record<string, string[]>)[agentType];
+  const fake = join(root, `bin/${binary}`);
+  copyFileSync(fileURLToPath(new URL(fixture, import.meta.url)), fake);
   chmodSync(fake, 0o755);
   for (const file of ["role.md", "tdd.md", "extra.md"]) {
     writeFileSync(join(root, "child", file), "PRIVATE_SKILL_BODY_MUST_NOT_BE_EMBEDDED");
@@ -171,6 +173,23 @@ async function checkCodexPromptSkills(): Promise<void> {
   assert.deepEqual([parent, child, globalPath].map((path) => readFileSync(path, "utf8")),
     originals);
   assert.deepEqual({ ...process.env }, environment);
+}
+
+async function checkAntigravityPromptSkills(): Promise<void> {
+  // Arrange: agy, like Codex and Claude, has no per-run skill option.
+  configurePromptSkills("antigravity");
+  const briefing = "Antigravity full briefing.\nImplement ticket 42 in the worktree.";
+  const { tools } = await load();
+  // Act: the real worker/AgentShell prepares a fake native agy invocation.
+  const result = report(await launch(tools, { roster_entry: "night-owl", prompt: briefing,
+    cwd: "./worktree" }));
+  // Assert: exact briefing plus the read directive; the roster model and effort survive.
+  assert.equal(result.args[result.args.indexOf("-p") + 1], briefing + "\n\n"
+    + "Selected skill files: read and follow these before doing the assigned task.\n"
+    + `- "${root}/child/extra.md"\n- "${root}/child/role.md"\n- "${root}/child/tdd.md"`);
+  assert.equal(result.args[result.args.indexOf("--model") + 1], "child-model");
+  assert.equal(result.args[result.args.indexOf("--effort") + 1], "low");
+  assert.equal(result.cwd, join(root, "worktree"));
 }
 
 async function checkClaudePromptSkills(): Promise<void> {
@@ -296,12 +315,12 @@ async function checkPromptSkillNativeOptions(): Promise<void> {
   chmodSync(claude, 0o755);
   mkdirSync(join(root, "child/plugin"));
   writeFileSync(join(root, "child/extra.ts"), "// Native extension");
-  for (const agent_type of ["codex", "claude_code"]) {
+  for (const agent_type of ["antigravity", "codex", "claude_code"]) {
     const unsupported = [
       { extensions: ["./extra.ts"] }, { inherit_personal_resources: false },
       { inherit_project_resources: false }, { include_instruction_files: false },
       { include_home_system_prompt: false },
-      ...(agent_type === "codex" ? [{ plugins: ["./plugin"] }, { mcp_servers: [] }] : []),
+      ...(agent_type === "claude_code" ? [] : [{ plugins: ["./plugin"] }, { mcp_servers: [] }]),
     ];
     for (const option of unsupported) {
       writeFileSync(child, JSON.stringify({ ...document, agent: { ...document.agent, agent_type,
@@ -449,10 +468,10 @@ async function checkPromptSkillMembership(): Promise<void> {
 }
 
 async function checkPromptSkillScope(): Promise<void> {
-  // Arrange: only selected normalized Codex/Claude definitions use prompt references.
+  // Arrange: only selected normalized Codex/Claude/Antigravity definitions use prompt references.
   const { parent, child, document } = configurePromptSkills();
   const resources = { skills: [join(root, "child/role.md")] };
-  for (const agent_type of ["codex", "claude_code"]) {
+  for (const agent_type of ["antigravity", "codex", "claude_code"]) {
     process.env.PI_AGENTSHELL_ROSTER_FILE = parent;
     const { tools } = await load();
     await assert.rejects(launch(tools, { agent_type, resources }),
@@ -1168,6 +1187,11 @@ export default async function rosterLaunchHarness(): Promise<void> {
     }
     if (process.env.ROSTER_SCENARIO === "claude-prompt-skills") {
       await checkClaudePromptSkills();
+      process.stderr.write("ROSTER_LAUNCH_OK\n");
+      return;
+    }
+    if (process.env.ROSTER_SCENARIO === "antigravity-prompt-skills") {
+      await checkAntigravityPromptSkills();
       process.stderr.write("ROSTER_LAUNCH_OK\n");
       return;
     }

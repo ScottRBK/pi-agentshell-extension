@@ -252,6 +252,7 @@ test("gets supported agent types from AgentShell", async () => {
     assert.ok(agentTypes.length > 0);
     assert.ok(agentTypes.includes("codex"));
     assert.ok(agentTypes.includes("grok"));
+    assert.ok(agentTypes.includes("antigravity"));
     assert.ok(agentTypes.every((agentType) => agentType.trim().length > 0));
     assert.equal(new Set(agentTypes).size, agentTypes.length);
 });
@@ -489,6 +490,121 @@ test("runs Grok through the AgentShell worker", { timeout: 5_000 }, async () => 
         }
 
         rmSync(temporaryDirectory, { recursive: true, force: true });
+    }
+});
+
+test("runs Antigravity through the AgentShell worker", { timeout: 10_000 }, async () => {
+    const temporaryDirectory = mkdtempSync(
+        join(tmpdir(), "pi-agentshell-antigravity-"),
+    );
+    const argumentsFile = join(temporaryDirectory, "arguments");
+    const previousPath = process.env.PATH;
+    const previousArgumentsFile = process.env.FAKE_AGY_ARGS_FILE;
+    process.env.PATH = FAKE_BIN;
+    process.env.FAKE_AGY_ARGS_FILE = argumentsFile;
+
+    try {
+        const result = await runAgentShell({
+            agent_type: "antigravity",
+            cwd: PYTHON_DIR,
+            prompt: "Reply exactly AGY_OK",
+            model: "gemini-4-neon",
+            effort: "high",
+            session_id: "existing-agy-session",
+            auto_approve: true,
+            allowed_tools: ["command(git status)"],
+            disallowed_tools: ["bash", "web_search"],
+        });
+        const arguments_ = readFileSync(argumentsFile, "utf8")
+            .split(/\r?\n/)
+            .filter(Boolean);
+        const flag = (name: string) => arguments_[arguments_.indexOf(name) + 1];
+
+        assert.equal(result.output, "AGY_OK");
+        assert.equal(result.details.status, "ok");
+        assert.equal(result.details.sessionId, "agy-session");
+        assert.equal(result.details.outputTokens, 9);
+        // agy cannot block web search; the caller must hear that, not lose it.
+        assert.equal(result.details.warnings.length, 1);
+        assert.match(result.details.warnings[0], /cannot deny \['web_search'\]/);
+        assert.equal(flag("-p"), "Reply exactly AGY_OK");
+        assert.ok(arguments_.includes("--dangerously-skip-permissions"));
+        assert.equal(flag("--model"), "gemini-4-neon");
+        assert.equal(flag("--effort"), "high");
+        assert.equal(flag("--conversation"), "existing-agy-session");
+        assert.deepEqual(JSON.parse(flag("--settings")), {
+            permissions: { allow: ["command(git status)"], deny: ["command(*)"] },
+        });
+    } finally {
+        if (previousPath === undefined) {
+            delete process.env.PATH;
+        } else {
+            process.env.PATH = previousPath;
+        }
+
+        if (previousArgumentsFile === undefined) {
+            delete process.env.FAKE_AGY_ARGS_FILE;
+        } else {
+            process.env.FAKE_AGY_ARGS_FILE = previousArgumentsFile;
+        }
+
+        rmSync(temporaryDirectory, { recursive: true, force: true });
+    }
+});
+
+test("reports an Antigravity run that agy auto-denied", { timeout: 10_000 }, async () => {
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), "pi-agentshell-agy-deny-"));
+    const argumentsFile = join(temporaryDirectory, "arguments");
+    const previous = {
+        PATH: process.env.PATH,
+        FAKE_AGY_ARGS_FILE: process.env.FAKE_AGY_ARGS_FILE,
+        FAKE_AGY_SOFT_DENY: process.env.FAKE_AGY_SOFT_DENY,
+    };
+    process.env.PATH = FAKE_BIN;
+    process.env.FAKE_AGY_ARGS_FILE = argumentsFile;
+    process.env.FAKE_AGY_SOFT_DENY = "1";
+
+    try {
+        await assert.rejects(
+            runAgentShell({
+                agent_type: "antigravity",
+                cwd: PYTHON_DIR,
+                prompt: "Run echo AGY",
+            }),
+            /auto-denied command \(Bash\)/,
+        );
+        const arguments_ = readFileSync(argumentsFile, "utf8").split(/\r?\n/);
+        assert.ok(!arguments_.includes("--dangerously-skip-permissions"));
+        // The review mode is pinned so a user's always-proceed setting cannot approve tools.
+        const settings = JSON.parse(arguments_[arguments_.indexOf("--settings") + 1]);
+        assert.equal(settings.toolPermission, "request-review");
+    } finally {
+        for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) {
+                delete process.env[name];
+            } else {
+                process.env[name] = value;
+            }
+        }
+        rmSync(temporaryDirectory, { recursive: true, force: true });
+    }
+});
+
+test("gets Antigravity models without their effort suffix", async () => {
+    const previousPath = process.env.PATH;
+    process.env.PATH = FAKE_BIN;
+
+    try {
+        // The fake catalog lists only gemini-4-neon-high; effort is chosen separately.
+        const models = await getAgentShellModels("antigravity", PYTHON_DIR);
+
+        assert.deepEqual(models, ["gemini-4-neon"]);
+    } finally {
+        if (previousPath === undefined) {
+            delete process.env.PATH;
+        } else {
+            process.env.PATH = previousPath;
+        }
     }
 });
 

@@ -56,6 +56,10 @@ test("normalized Codex skills preserve full briefing and append selected file re
   runHarness("codex-prompt-skills");
 });
 
+test("normalized Antigravity skills append file references to the full briefing", () => {
+  runHarness("antigravity-prompt-skills");
+});
+
 test("normalized Claude skills preserve briefing and controls in foreground and background", () => {
   runHarness("claude-prompt-skills");
 });
