@@ -22,7 +22,9 @@
   "files": [
     "config.ts",
     "docs/assets/architecture.png",
+    "docs/configuration.md",
     "docs/session-rosters.md",
+    "docs/usage.md",
     "extensions/agentshell.ts",
     "index.ts",
     "jobs.ts",
